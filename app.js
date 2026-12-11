@@ -1,0 +1,167 @@
+// ===== Дані номерів (ціни та площі з поточного сайту) =====
+const COMMON = ["Кондиціонер", "Wi‑Fi", "Супутникове та кабельне ТБ", "Москітна сітка", "Звукоізоляція", "Постільна білизна", "Халат, рушники, капці", "Фен", "Косметичні засоби", "Безкоштовна парковка"];
+const ROOMS = [
+  { no: 1, type: "Стандарт", name: "Хорунжий", area: 25, view: "сад", price: 2850, from: false, bed: "двоспальне ліжко", tags: [], extra: ["Міні-бар", "Обідній стіл", "Душ"], img: ["r1-a", "r1-b"] },
+  { no: 2, type: "Делюкс з балконом", name: "Воєвода", area: 25, view: "річку", price: 3200, from: true, bed: "двоспальне ліжко", tags: ["river", "balcony"], extra: ["Балкон", "Міні-бар", "Душ"], img: ["r2-a"] },
+  { no: 3, type: "Стандарт з балконом", name: "Курінь", area: 20, view: "сад", price: 2850, from: false, bed: "двоспальне ліжко", tags: ["balcony"], extra: ["Балкон з обідньою зоною", "Міні-бар", "Робочий стіл", "Душ"], img: ["r3-a", "r3-b"] },
+  { no: 4, type: "Стандарт", name: "Сотник", area: 23, view: "сад", price: 2850, from: true, bed: "велике двоспальне ліжко", tags: [], extra: ["Душ"], img: ["r4-a", "r4-b"] },
+  { no: 5, type: "Люкс з джакузі", name: "Гетьман", area: 42, view: "річку", price: 3950, from: false, bed: "велике двоспальне ліжко", tags: ["river", "lux"], extra: ["Гідромасажна ванна", "Міні-бар", "Обідній стіл"], img: ["r5-a", "r5-b", "r5-c", "r5-d", "r5-e"], badge: "Найкращий вид" },
+  { no: 6, type: "Делюкс", name: "Обозний", area: 25, view: "річку", price: 3200, from: true, bed: "велике двоспальне ліжко", tags: ["river"], extra: ["Ванна кімната", "Телевізор з пласким екраном", "Міні-бар"], img: ["r6-a", "r6-b"] },
+  { no: 7, type: "Напівлюкс з терасою", name: "Кошовий", area: 50, view: "річку", price: 3550, from: true, bed: "велике двоспальне ліжко", tags: ["river", "balcony", "lux"], extra: ["Власна тераса", "Вітальня", "Обідня зона на вулиці", "Робочий стіл", "Міні-бар"], img: ["river-terrace", "r7-b", "r7-c"], badge: "Тераса 50 м²" },
+  { no: 8, type: "Делюкс", name: "Писар", area: 25, view: "річку", price: 3200, from: true, bed: "двоспальне ліжко", tags: ["river"], extra: ["Міні-бар", "Душ"], img: ["r8-a", "r8-b"] },
+];
+const GALLERIES = {
+  cottage: ["pool-1", "c-1", "c-2", "c-3", "c-4", "c-5", "c-6", "c-7", "pool-2", "pool-3"],
+  bath: ["bath-hay", "bath-pool", "bath-1", "bath-3", "bath-2", "bath-samovar"],
+};
+const src = (n) => `assets/${n}.jpg`;
+const fmt = (n) => n.toLocaleString("uk-UA").replace(/ /g, " ");
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+
+// ===== Картки номерів =====
+const grid = $("#roomsGrid");
+grid.innerHTML = ROOMS.map((r, i) => `
+  <article class="room reveal" data-tags="${r.tags.join(" ")}">
+    <div class="room__img" data-room="${i}" role="button" tabindex="0" aria-label="Детальніше: ${r.type} «${r.name}»">
+      <img src="${src(r.img[0])}" alt="${r.type} «${r.name}»" loading="lazy">
+      ${r.badge ? `<span class="room__tag">${r.badge}</span>` : ""}
+      ${r.img.length > 1 ? `<span class="room__photos">${r.img.length} фото</span>` : ""}
+    </div>
+    <div class="room__body">
+      <span class="room__no">№${r.no} · ${r.type}</span>
+      <h3>«${r.name}»</h3>
+      <div class="room__meta"><span>${r.area} м²</span><span>2 гостя</span><span>вид на ${r.view}</span></div>
+      <div class="room__foot">
+        <div class="price">${r.from ? "від " : ""}${fmt(r.price)} ₴<small>за добу</small></div>
+        <div class="room__btns">
+          <button class="icon-btn" data-room="${i}">Деталі</button>
+          <button class="btn btn--gold btn--sm" data-book="№${r.no} «${r.name}»">Бронь</button>
+        </div>
+      </div>
+    </div>
+  </article>`).join("");
+
+// Фільтр
+$$(".chip").forEach((c) => c.addEventListener("click", () => {
+  $$(".chip").forEach((x) => x.classList.toggle("is-active", x === c));
+  const f = c.dataset.filter;
+  $$(".room").forEach((r) => r.classList.toggle("is-hidden", f !== "all" && !r.dataset.tags.includes(f)));
+}));
+
+// ===== Модалка номера =====
+const roomModal = $("#roomModal");
+function openRoom(i) {
+  const r = ROOMS[i];
+  $("#roomBody").innerHTML = `
+    <div class="rm">
+      <div class="rm__gal">
+        <img class="rm__main" src="${src(r.img[0])}" alt="${r.type} «${r.name}»" data-gal-room="${i}" data-i="0">
+        ${r.img.length > 1 ? `<div class="rm__thumbs">${r.img.map((n, k) => `<img src="${src(n)}" data-k="${k}" class="${k ? "" : "is-on"}" alt="">`).join("")}</div>` : ""}
+      </div>
+      <div class="rm__info">
+        <p class="eyebrow">Номер №${r.no}</p>
+        <h2>${r.type} «${r.name}»</h2>
+        <p class="muted">Двомісний, ${r.bed}</p>
+        <div class="rm__badges"><span>${r.area} м²</span><span>Вид на ${r.view}</span><span>до 2 гостей</span></div>
+        <h4>Особливості</h4>
+        <ul class="rm__list">${r.extra.map((x) => `<li>${x}</li>`).join("")}</ul>
+        <h4>У номері</h4>
+        <ul class="rm__list">${COMMON.map((x) => `<li>${x}</li>`).join("")}</ul>
+        <div class="rm__foot">
+          <div class="price">${r.from ? "від " : ""}${fmt(r.price)} ₴<small>за добу</small></div>
+          <button class="btn btn--gold" data-book="№${r.no} «${r.name}»">Забронювати</button>
+        </div>
+      </div>
+    </div>`;
+  roomModal.showModal();
+  roomModal.scrollTop = 0;
+}
+roomModal.addEventListener("click", (e) => {
+  const t = e.target.closest("[data-k]");
+  if (t) {
+    const main = $(".rm__main", roomModal);
+    main.src = t.src; main.dataset.i = t.dataset.k;
+    $$("[data-k]", roomModal).forEach((x) => x.classList.toggle("is-on", x === t));
+  }
+});
+
+// ===== Лайтбокс =====
+const lb = $("#lightbox"), lbImg = $("#lbImg");
+let lbList = [], lbI = 0;
+function openLB(list, i = 0) { lbList = list; lbI = +i; showLB(); lb.showModal(); }
+function showLB() { lbImg.src = src(lbList[lbI]); $("#lbCount").textContent = `${lbI + 1} / ${lbList.length}`; }
+function stepLB(d) { lbI = (lbI + d + lbList.length) % lbList.length; showLB(); }
+$(".lb__prev").onclick = () => stepLB(-1);
+$(".lb__next").onclick = () => stepLB(1);
+lb.addEventListener("keydown", (e) => { if (e.key === "ArrowLeft") stepLB(-1); if (e.key === "ArrowRight") stepLB(1); });
+let tx = 0;
+lb.addEventListener("touchstart", (e) => (tx = e.touches[0].clientX), { passive: true });
+lb.addEventListener("touchend", (e) => { const d = e.changedTouches[0].clientX - tx; if (Math.abs(d) > 50) stepLB(d < 0 ? 1 : -1); });
+lb.addEventListener("click", (e) => { if (e.target === lb) lb.close(); });
+
+// ===== Бронювання =====
+const bookModal = $("#bookModal"), form = $("#bookForm"), what = $("#bookWhat");
+const OPTIONS = [...ROOMS.map((r) => `№${r.no} «${r.name}»`), "Котедж з басейном", "Лазня", "Стіл у ресторані / банкет"];
+what.innerHTML = `<option value="">Будь-який вільний номер</option>` + OPTIONS.map((o) => `<option>${o}</option>`).join("");
+const today = new Date().toISOString().slice(0, 10);
+form.from.min = today; form.to.min = today;
+form.from.addEventListener("change", () => {
+  form.to.min = form.from.value;
+  if (!form.to.value || form.to.value <= form.from.value) {
+    const d = new Date(form.from.value); d.setDate(d.getDate() + 1); form.to.value = d.toISOString().slice(0, 10);
+  }
+});
+function openBook(item) {
+  if (roomModal.open) roomModal.close();
+  what.value = item && OPTIONS.includes(item) ? item : "";
+  bookModal.showModal();
+}
+form.addEventListener("submit", (e) => {
+  e.preventDefault();
+  const f = Object.fromEntries(new FormData(form));
+  const body = `Заявка на бронювання\n\nЩо: ${f.what || "будь-який номер"}\nЗаїзд: ${f.from}\nВиїзд: ${f.to}\nГостей: ${f.guests}\nІм'я: ${f.name}\nТелефон: ${f.phone}\nКоментар: ${f.comment || "—"}`;
+  // Сайт статичний: заявка відкривається в поштовому клієнті. Для автоматичної відправки
+  // підключіть обробник форми (Telegram-бот, Formspree тощо) замість mailto.
+  location.href = `mailto:kodkosh@gmail.com?subject=${encodeURIComponent("Бронювання: " + (f.what || "номер") + ", " + f.from)}&body=${encodeURIComponent(body)}`;
+  form.innerHTML = `<div class="book__ok"><b>Дякуємо, ${f.name}!</b><p class="muted">Заявку сформовано — надішліть лист, і адміністратор зв'яжеться з вами. Швидше — зателефонувати:</p><a class="btn btn--gold btn--block" style="margin-top:20px" href="tel:+380675638866">+38 067 563 88 66</a></div>`;
+});
+
+// ===== Делеговані кліки =====
+document.addEventListener("click", (e) => {
+  const book = e.target.closest("[data-book]");
+  if (book) { e.preventDefault(); openBook(book.dataset.book); closeNav(); return; }
+  const room = e.target.closest("[data-room]");
+  if (room) return openRoom(+room.dataset.room);
+  const g = e.target.closest("[data-gallery]");
+  if (g) return openLB(GALLERIES[g.dataset.gallery], g.dataset.i);
+  const gr = e.target.closest("[data-gal-room]");
+  if (gr) return openLB(ROOMS[gr.dataset.galRoom].img, gr.dataset.i);
+  if (e.target.closest("[data-close]")) e.target.closest("dialog").close();
+});
+document.addEventListener("keydown", (e) => {
+  const r = e.target.closest?.(".room__img");
+  if (r && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); openRoom(+r.dataset.room); }
+});
+$$("dialog.modal").forEach((d) => d.addEventListener("click", (e) => { if (e.target === d) d.close(); }));
+$$("dialog").forEach((d) => {
+  d.addEventListener("close", () => { if (!$$("dialog[open]").length) document.body.style.overflow = ""; });
+  new MutationObserver(() => { if (d.open) document.body.style.overflow = "hidden"; }).observe(d, { attributes: true, attributeFilter: ["open"] });
+});
+
+// ===== Меню та шапка =====
+const burger = $("#burger"), nav = $("#nav"), topbar = $(".topbar");
+function closeNav() { nav.classList.remove("is-open"); burger.setAttribute("aria-expanded", "false"); }
+burger.addEventListener("click", () => {
+  const open = nav.classList.toggle("is-open");
+  burger.setAttribute("aria-expanded", open);
+  topbar.classList.add("is-solid");
+});
+$$(".nav a").forEach((a) => a.addEventListener("click", closeNav));
+const onScroll = () => topbar.classList.toggle("is-solid", scrollY > 40 || nav.classList.contains("is-open"));
+addEventListener("scroll", onScroll, { passive: true }); onScroll();
+
+// ===== Поява при прокрутці =====
+$$(".section h2, .about__media, .quick__item, .fac__item, .bath__price, .cottage__gallery, .mosaic").forEach((el) => el.classList.add("reveal"));
+const io = new IntersectionObserver((es) => es.forEach((en) => { if (en.isIntersecting) { en.target.classList.add("is-in"); io.unobserve(en.target); } }), { rootMargin: "0px 0px -8% 0px" });
+$$(".reveal").forEach((el) => io.observe(el));
