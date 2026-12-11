@@ -197,9 +197,9 @@ summary::-webkit-details-marker{display:none}
 .mbar{display:none}
 
 /* modals */
-dialog{border:0;padding:0;background:transparent;max-width:none;max-height:none;color:inherit}
+dialog{position:fixed;inset:0;height:fit-content;border:0;padding:0;background:transparent;max-width:none;max-height:none;color:inherit}
 dialog::backdrop{background:rgba(15,10,8,.75);backdrop-filter:blur(4px)}
-.modal{margin:auto;width:min(960px,100% - 32px);max-height:calc(100dvh - 40px);background:var(--paper);border-radius:22px;overflow:auto;position:relative;overscroll-behavior:contain}
+.modal{margin:auto;width:min(960px,100% - 32px);max-height:calc(100dvh - 40px);background:var(--paper);border-radius:22px;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 .modal--form{width:min(520px,100% - 32px)}
 .modal[open],.lightbox[open]{animation:pop .25s ease}
 @keyframes pop{from{opacity:0;transform:translateY(16px) scale(.98)}}
@@ -307,7 +307,7 @@ dialog::backdrop{background:rgba(15,10,8,.75);backdrop-filter:blur(4px)}
   .mbar__call svg{width:18px;height:18px;fill:var(--gold-2)}
   .mbar__book{background:var(--gold);color:var(--ink)}
   .modal{width:100%;max-height:100dvh;height:100dvh;border-radius:0;margin:0}
-  .modal--form{height:auto;max-height:92dvh;margin:auto 0 0;border-radius:22px 22px 0 0;width:100%}
+  .modal--form{height:fit-content;max-height:92dvh;margin:auto 0 0;border-radius:22px 22px 0 0;width:100%}
   .rm__info{padding:22px 18px 28px}
   .rm__foot .btn{flex:1}
   .book{padding:28px 18px calc(22px + env(safe-area-inset-bottom))}
