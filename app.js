@@ -14,7 +14,7 @@ const GALLERIES = {
   cottage: ["pool-1", "c-1", "c-2", "c-3", "c-4", "c-5", "c-6", "c-7", "pool-2", "pool-3"],
   bath: ["bath-hay", "bath-pool", "bath-1", "bath-3", "bath-2", "bath-samovar"],
 };
-const src = (n) => `assets/${n}.jpg`;
+const src = (n) => `assets/${n}.webp`;
 const fmt = (n) => n.toLocaleString("uk-UA").replace(/ /g, " ");
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -53,6 +53,7 @@ $$(".chip").forEach((c) => c.addEventListener("click", () => {
 const roomModal = $("#roomModal");
 function openRoom(i) {
   const r = ROOMS[i];
+  if (bookModal.open) bookModal.close();
   $("#roomBody").innerHTML = `
     <div class="rm">
       <div class="rm__gal">
@@ -144,10 +145,10 @@ document.addEventListener("keydown", (e) => {
   if (r && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); openRoom(+r.dataset.room); }
 });
 $$("dialog.modal").forEach((d) => d.addEventListener("click", (e) => { if (e.target === d) d.close(); }));
-$$("dialog").forEach((d) => {
-  d.addEventListener("close", () => { if (!$$("dialog[open]").length) document.body.style.overflow = ""; });
-  new MutationObserver(() => { if (d.open) document.body.style.overflow = "hidden"; }).observe(d, { attributes: true, attributeFilter: ["open"] });
-});
+// Блокування прокрутки сторінки, поки відкрите будь-яке вікно
+const syncLock = () => { document.body.style.overflow = $$("dialog[open]").length ? "hidden" : ""; };
+const lockObs = new MutationObserver(syncLock);
+$$("dialog").forEach((d) => { lockObs.observe(d, { attributes: true, attributeFilter: ["open"] }); d.addEventListener("close", syncLock); });
 
 // ===== Меню та шапка =====
 const burger = $("#burger"), nav = $("#nav"), topbar = $(".topbar");
