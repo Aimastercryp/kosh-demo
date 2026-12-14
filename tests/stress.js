@@ -19,6 +19,12 @@
     close: () => { const o = $$('dialog[open]'); if (o.length) o[o.length - 1].close(); },
     closeBtn: () => { const o = $$('dialog[open]'); if (o.length) o[o.length - 1].querySelector('[data-close]').click(); },
     scroll: () => scrollTo(0, Math.random() * document.body.scrollHeight),
+    openMenu: () => { const b = $$('[data-menu]').filter((x) => x.offsetParent); if (b.length) b[0].click(); else $('[data-menu]').click(); },
+    menuChip: () => { const c = $$('#menuModal[open] .mchip'); if (c.length) c[Math.random() * c.length | 0].click(); },
+    menuSearch: () => { const s = $('#menuModal[open] #menuSearch'); if (!s) return; const q = ['борщ', 'вареники', 'шашлик', 'zzz', '', 'чай', 'Пиво', '«пан', 'віскі', 'сир']; s.value = q[Math.random() * q.length | 0]; s.dispatchEvent(new Event('input')); },
+    menuScroll: () => { const m = $('#menuModal[open]'); if (m) m.scrollTop = Math.random() * m.scrollHeight; },
+    bookFromMenu: () => { const b = $('#menuModal[open] [data-book]'); if (b) b.click(); },
+    bookWhat: () => { const s = $('#bookModal[open] #bookWhat'); if (!s) return; s.selectedIndex = Math.random() * s.options.length | 0; s.dispatchEvent(new Event('change')); },
   };
   const keys = Object.keys(acts);
   for (let i = 0; i < N; i++) {
@@ -28,7 +34,18 @@
     const open = $$('dialog[open]').map((d) => d.id);
     const lock = document.body.style.overflow === 'hidden';
     if (lock !== open.length > 0) viol.push(`${i} ${k} lock=${lock} open=${open}`);
-    if (open.includes('roomModal') && open.includes('bookModal')) viol.push(`${i} ${k} room+book both open`);
+    if (open.filter((x) => ['roomModal', 'bookModal', 'menuModal'].includes(x)).length > 1) viol.push(`${i} ${k} several modals open: ${open}`);
+    if ($('#menuModal').open) {
+      const q = $('#menuSearch').value.trim();
+      const vis = $$('.dish').filter((d) => !d.hidden && !d.closest('.mcat').hidden).length;
+      if (!q && vis !== $$('.dish').length) viol.push(`${i} ${k} menu: empty search but ${vis} dishes`);
+      if (!vis !== !$('.menu__none').hidden) viol.push(`${i} ${k} menu: "nothing found" mismatch (${vis})`);
+      if (q && !$('#menuCats').hidden) viol.push(`${i} ${k} menu: chips visible while searching`);
+    }
+    if ($('#bookModal').open) {
+      const one = ['Лазня', 'Стіл у ресторані / банкет'].includes($('#bookWhat').value);
+      if (one !== $('#toWrap').hidden || one === $('[name=to]').required || one === $('#timeWrap').hidden || ($('#bookWhat').value === 'Лазня') === $('#hoursRow').hidden) viol.push(`${i} ${k} book: date fields wrong for ${$('#bookWhat').value}`);
+    }
     for (const d of $$('dialog[open]')) { const r = d.getBoundingClientRect(); if (r.top < -1 || r.bottom > innerHeight + 1 || r.height < 100) viol.push(`${i} ${k} ${d.id} out of view ${r.top | 0}/${r.bottom | 0}`); }
     if (!$$('.room').some((r) => r.offsetParent)) viol.push(`${i} no rooms visible`);
     if (document.documentElement.scrollWidth > innerWidth + 1) viol.push(`${i} ${k} horizontal overflow`);

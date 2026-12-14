@@ -54,6 +54,7 @@ const roomModal = $("#roomModal");
 function openRoom(i) {
   const r = ROOMS[i];
   if (bookModal.open) bookModal.close();
+  if (menuModal.open) menuModal.close();
   $("#roomBody").innerHTML = `
     <div class="rm">
       <div class="rm__gal">
@@ -120,6 +121,8 @@ function syncBookFields() {
   $("#lblFrom").textContent = one ? "Дата" : "Заїзд";
   $("#toWrap").hidden = one;
   form.to.required = !one;
+  $("#timeWrap").hidden = !one;
+  $("#hoursRow").hidden = what.value !== "Лазня";
 }
 what.addEventListener("change", syncBookFields);
 function openBook(item) {
@@ -139,7 +142,8 @@ const bookText = (f) => {
   const one = ONE_DAY.includes(f.what);
   return [
     `Що: ${f.what || "будь-який номер"}`,
-    one ? `Дата: ${f.from}` : `Заїзд: ${f.from}\nВиїзд: ${f.to}`,
+    one ? `Дата: ${f.from}${f.time ? ", о " + f.time : ""}` : `Заїзд: ${f.from}\nВиїзд: ${f.to}`,
+    ...(f.what === "Лазня" ? [`Годин у лазні: ${f.hours}`] : []),
     `Гостей: ${f.guests}`,
     `Ім'я: ${f.name}`,
     `Телефон: ${f.phone}`,

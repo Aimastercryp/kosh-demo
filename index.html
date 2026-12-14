@@ -15,7 +15,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=6">
+<link rel="stylesheet" href="styles.css?v=8">
 </head>
 <body>
 
@@ -332,6 +332,10 @@
     <div class="book__row">
       <label><span id="lblFrom">Заїзд</span><input type="date" name="from" required></label>
       <label id="toWrap">Виїзд<input type="date" name="to" required></label>
+      <label id="timeWrap" hidden>Час<input type="time" name="time" min="08:00" max="23:00" step="900"></label>
+    </div>
+    <div class="book__row" id="hoursRow" hidden>
+      <label>Скільки годин у лазні<select name="hours"><option>1</option><option selected>2</option><option>3</option><option>4</option><option>5+</option></select></label>
     </div>
     <div class="book__row">
       <label>Гостей<input type="number" name="guests" min="1" max="20" value="2"></label>
@@ -360,7 +364,7 @@
   </div>
 </dialog>
 
-<script src="menu-data.js?v=6"></script>
-<script src="app.js?v=6"></script>
+<script src="menu-data.js?v=8"></script>
+<script src="app.js?v=8"></script>
 </body>
 </html>
