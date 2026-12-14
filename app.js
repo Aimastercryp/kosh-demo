@@ -113,25 +113,128 @@ form.from.addEventListener("change", () => {
     const d = new Date(form.from.value); d.setDate(d.getDate() + 1); form.to.value = d.toISOString().slice(0, 10);
   }
 });
+// Для столу в ресторані чи лазні потрібна лише дата, без виїзду
+const ONE_DAY = ["Лазня", "Стіл у ресторані / банкет"];
+function syncBookFields() {
+  const one = ONE_DAY.includes(what.value);
+  $("#lblFrom").textContent = one ? "Дата" : "Заїзд";
+  $("#toWrap").hidden = one;
+  form.to.required = !one;
+}
+what.addEventListener("change", syncBookFields);
 function openBook(item) {
   if (roomModal.open) roomModal.close();
+  if (menuModal.open) menuModal.close();
   what.value = item && OPTIONS.includes(item) ? item : "";
+  syncBookFields();
   bookModal.showModal();
 }
-form.addEventListener("submit", (e) => {
+
+// Куди надходять заявки: адреса веб-застосунку Google Apps Script (див. tools/booking-bot.gs).
+// Скрипт пересилає заявку в Telegram і на пошту. Поки адреса порожня — відкривається лист.
+const BOOKING_ENDPOINT = "";
+const ADMIN_EMAIL = "kodkosh@gmail.com";
+
+const bookText = (f) => {
+  const one = ONE_DAY.includes(f.what);
+  return [
+    `Що: ${f.what || "будь-який номер"}`,
+    one ? `Дата: ${f.from}` : `Заїзд: ${f.from}\nВиїзд: ${f.to}`,
+    `Гостей: ${f.guests}`,
+    `Ім'я: ${f.name}`,
+    `Телефон: ${f.phone}`,
+    `Коментар: ${f.comment || "—"}`,
+  ].join("\n");
+};
+const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+function bookDone(f, sent) {
+  form.innerHTML = `<div class="book__ok"><b>Дякуємо, ${esc(f.name)}!</b><p class="muted">${
+    sent ? "Заявку отримано. Адміністратор зателефонує вам найближчим часом для підтвердження."
+         : "Заявку сформовано — надішліть лист, і адміністратор зв'яжеться з вами. Швидше — зателефонувати:"
+  }</p><a class="btn btn--gold btn--block" style="margin-top:20px" href="tel:+380675638866">+38 067 563 88 66</a></div>`;
+}
+function sendMail(f) {
+  location.href = `mailto:${ADMIN_EMAIL}?subject=${encodeURIComponent("Бронювання: " + (f.what || "номер") + ", " + f.from)}&body=${encodeURIComponent("Заявка на бронювання\n\n" + bookText(f))}`;
+}
+form.addEventListener("submit", async (e) => {
   e.preventDefault();
   const f = Object.fromEntries(new FormData(form));
-  const body = `Заявка на бронювання\n\nЩо: ${f.what || "будь-який номер"}\nЗаїзд: ${f.from}\nВиїзд: ${f.to}\nГостей: ${f.guests}\nІм'я: ${f.name}\nТелефон: ${f.phone}\nКоментар: ${f.comment || "—"}`;
-  // Сайт статичний: заявка відкривається в поштовому клієнті. Для автоматичної відправки
-  // підключіть обробник форми (Telegram-бот, Formspree тощо) замість mailto.
-  location.href = `mailto:kodkosh@gmail.com?subject=${encodeURIComponent("Бронювання: " + (f.what || "номер") + ", " + f.from)}&body=${encodeURIComponent(body)}`;
-  form.innerHTML = `<div class="book__ok"><b>Дякуємо, ${f.name}!</b><p class="muted">Заявку сформовано — надішліть лист, і адміністратор зв'яжеться з вами. Швидше — зателефонувати:</p><a class="btn btn--gold btn--block" style="margin-top:20px" href="tel:+380675638866">+38 067 563 88 66</a></div>`;
+  if (!BOOKING_ENDPOINT) { sendMail(f); return bookDone(f, false); }
+  const btn = $("#bookSend"), err = $("#bookErr");
+  btn.disabled = true; btn.textContent = "Надсилаємо…"; err.hidden = true;
+  try {
+    // text/plain — без попереднього CORS-запиту, Apps Script приймає такий POST
+    const r = await fetch(BOOKING_ENDPOINT, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ ...f, text: bookText(f) }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || !j.ok) throw new Error(j.error || r.status);
+    bookDone(f, true);
+  } catch (x) {
+    btn.disabled = false; btn.textContent = "Надіслати заявку";
+    err.hidden = false;
+    err.innerHTML = `Не вдалося надіслати. Зателефонуйте <a href="tel:+380675638866">+38 067 563 88 66</a> або <a href="#" id="bookMail">надішліть листом</a>.`;
+    $("#bookMail").onclick = (ev) => { ev.preventDefault(); sendMail(f); };
+  }
 });
+
+// ===== Меню ресторану =====
+const menuModal = $("#menuModal"), menuBody = $("#menuBody"), menuCats = $("#menuCats"), menuSearch = $("#menuSearch");
+const menuHead = $(".menu__head");
+const MENU = window.MENU || [];
+const norm = (t) => t.toLowerCase().replace(/[«»'ʼ’"]/g, "").replace(/ё/g, "е");
+const price = (p) => `${p}&nbsp;₴`;
+menuCats.innerHTML = MENU.map((c) => `<button class="mchip" data-cat="${c.id}">${c.title}</button>`).join("");
+menuBody.innerHTML = MENU.map((c) => `<section class="mcat" id="m-${c.id}"><h3>${c.title}</h3>${c.note ? `<p class="mcat__note">${c.note}</p>` : ""}<ul>${
+  c.items.map(([n, w, p, d, fl]) => `<li class="dish" data-q="${esc(norm(n + " " + (d || "")))}"><div class="dish__t"><b>${n}${fl === "v" ? ' <span class="dish__veg" title="Без м\'яса та риби">🌿</span>' : ""}</b>${d ? `<span>${d}</span>` : ""}</div><div class="dish__p"><b>${price(p)}</b><span>${w}</span></div></li>`).join("")
+}</ul></section>`).join("") + `<p class="menu__none" hidden>Нічого не знайдено. Спробуйте інше слово або зателефонуйте нам.</p>`;
+
+const setActiveCat = (id) => $$(".mchip", menuCats).forEach((b) => {
+  const on = b.dataset.cat === id;
+  b.classList.toggle("is-active", on);
+  if (on && menuCats.scrollWidth > menuCats.clientWidth) menuCats.scrollTo({ left: b.offsetLeft - 16, behavior: "smooth" });
+});
+let lastCat = "", jumping = false, jumpT;
+menuCats.addEventListener("click", (e) => {
+  const b = e.target.closest(".mchip"); if (!b) return;
+  const sec = $("#m-" + b.dataset.cat);
+  lastCat = b.dataset.cat; setActiveCat(lastCat);
+  jumping = true; clearTimeout(jumpT); jumpT = setTimeout(() => (jumping = false), 1200);
+  menuModal.scrollTo({ top: sec.offsetTop - menuHead.offsetHeight - 8, behavior: "smooth" });
+});
+menuModal.addEventListener("scroll", () => {
+  // під час плавного переходу до розділу чипи не перемикаємо, доки прокрутка не зупиниться
+  if (jumping) { clearTimeout(jumpT); jumpT = setTimeout(() => (jumping = false), 150); return; }
+  const y = menuModal.scrollTop + menuHead.offsetHeight + 24;
+  let cur = MENU[0]?.id;
+  $$(".mcat", menuBody).forEach((s) => { if (!s.hidden && s.offsetTop <= y) cur = s.id.slice(2); });
+  if (cur !== lastCat) { lastCat = cur; setActiveCat(cur); }
+}, { passive: true });
+function filterMenu() {
+  const q = norm(menuSearch.value.trim());
+  let any = false;
+  $$(".mcat", menuBody).forEach((s) => {
+    let n = 0;
+    $$(".dish", s).forEach((d) => { const ok = !q || d.dataset.q.includes(q); d.hidden = !ok; n += ok; });
+    s.hidden = !n; any = any || n > 0;
+  });
+  $(".menu__none", menuBody).hidden = any;
+  menuCats.hidden = !!q;
+  menuModal.scrollTop = 0;
+}
+menuSearch.addEventListener("input", filterMenu);
+function openMenu() {
+  if (roomModal.open) roomModal.close();
+  if (bookModal.open) bookModal.close();
+  if (menuSearch.value) { menuSearch.value = ""; filterMenu(); }
+  menuModal.showModal();
+  menuModal.scrollTop = 0; lastCat = MENU[0]?.id; setActiveCat(lastCat);
+  menuSearch.blur();
+}
 
 // ===== Делеговані кліки =====
 document.addEventListener("click", (e) => {
   const book = e.target.closest("[data-book]");
   if (book) { e.preventDefault(); openBook(book.dataset.book); closeNav(); return; }
+  if (e.target.closest("[data-menu]")) { e.preventDefault(); openMenu(); closeNav(); return; }
   const room = e.target.closest("[data-room]");
   if (room) return openRoom(+room.dataset.room);
   const g = e.target.closest("[data-gallery]");
