@@ -186,10 +186,13 @@ const menuHead = $(".menu__head");
 const MENU = window.MENU || [];
 const norm = (t) => t.toLowerCase().replace(/[«»'ʼ’"]/g, "").replace(/ё/g, "е");
 const price = (p) => `${p}&nbsp;₴`;
+// Меню вже вписане в сторінку збіркою (tools/build.mjs); тут — лише запасний варіант
+if (!menuBody.querySelector(".mcat")) {
 menuCats.innerHTML = MENU.map((c) => `<button class="mchip" data-cat="${c.id}">${c.title}</button>`).join("");
 menuBody.innerHTML = MENU.map((c) => `<section class="mcat" id="m-${c.id}"><h3>${c.title}</h3>${c.note ? `<p class="mcat__note">${c.note}</p>` : ""}<ul>${
   c.items.map(([n, w, p, d, fl]) => `<li class="dish" data-q="${esc(norm(n + " " + (d || "")))}"><div class="dish__t"><b>${n}${fl === "v" ? ' <span class="dish__veg" title="Без м\'яса та риби">🌿</span>' : ""}</b>${d ? `<span>${d}</span>` : ""}</div><div class="dish__p"><b>${price(p)}</b><span>${w}</span></div></li>`).join("")
 }</ul></section>`).join("") + `<p class="menu__none" hidden>Нічого не знайдено. Спробуйте інше слово або зателефонуйте нам.</p>`;
+}
 
 const setActiveCat = (id) => $$(".mchip", menuCats).forEach((b) => {
   const on = b.dataset.cat === id;

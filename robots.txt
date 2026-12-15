@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /admin/
+Disallow: /tools/
+Disallow: /tests/
+
+Sitemap: https://aimastercryp.github.io/kosh-demo/sitemap.xml
