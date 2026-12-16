@@ -33,7 +33,7 @@ grid.innerHTML = ROOMS.map((r, i) => `
       <h3>«${r.name}»</h3>
       <div class="room__meta"><span>${r.area} м²</span><span>2 гостя</span><span>вид на ${r.view}</span></div>
       <div class="room__foot">
-        <div class="price">${r.from ? "від " : ""}${fmt(r.price)} ₴<small>за добу</small></div>
+        <div class="price">${r.from ? "від " : ""}${fmt(r.price)} ₴<small>за добу</small><span class="room__stay" data-stay="${i}" hidden></span></div>
         <div class="room__btns">
           <button class="icon-btn" data-room="${i}">Деталі</button>
           <button class="btn btn--gold btn--sm" data-book="№${r.no} «${r.name}»">Бронь</button>
@@ -129,7 +129,13 @@ function openBook(item) {
   if (roomModal.open) roomModal.close();
   if (menuModal.open) menuModal.close();
   what.value = item && OPTIONS.includes(item) ? item : "";
+  if (typeof stay !== "undefined" && stay.from) {
+    form.from.value = stay.from; form.to.min = stay.from;
+    if (stay.to) form.to.value = stay.to;
+    form.guests.value = stay.guests;
+  }
   syncBookFields();
+  if (typeof syncSum === "function") syncSum();
   bookModal.showModal();
 }
 
@@ -194,6 +200,71 @@ form.addEventListener("submit", async (e) => {
     $("#bookMail").onclick = (ev) => { ev.preventDefault(); sendMail(f); };
   }
 });
+
+
+// ===== Дати проживання: панель на головному екрані, вартість у картках і у формі =====
+// Як у великих готельних сайтів: гість одразу обирає дати, бачить суму за весь час, а не лише ціну за ніч.
+const DAY = 864e5;
+const isoPlus = (iso, d) => { const t = new Date(iso + "T12:00:00"); t.setDate(t.getDate() + d); return t.toISOString().slice(0, 10); };
+const nightsOf = (a, b) => (a && b ? Math.round((new Date(b + "T12:00:00") - new Date(a + "T12:00:00")) / DAY) : 0);
+const nightsWord = (n) => { const a = n % 10, b = n % 100; return a === 1 && b !== 11 ? "ніч" : a >= 2 && a <= 4 && (b < 12 || b > 14) ? "ночі" : "ночей"; };
+const MIN_PRICE = Math.min(...ROOMS.map((r) => r.price));
+const roomOf = (val) => ROOMS.find((r) => val === `№${r.no} «${r.name}»`);
+const stay = { from: "", to: "", guests: "2" };
+
+const bbar = $("#bbar");
+bbar.from.min = today; bbar.to.min = isoPlus(today, 1);
+function syncStay() {
+  const n = nightsOf(stay.from, stay.to);
+  $$("[data-stay]").forEach((el) => {
+    const r = ROOMS[el.dataset.stay];
+    el.hidden = !(n > 0);
+    if (n > 0) el.textContent = `${n} ${nightsWord(n)}: ${r.from ? "від " : ""}${fmt(r.price * n)} ₴`;
+  });
+  $("#bbarInfo").textContent = n > 0
+    ? `${n} ${nightsWord(n)} · номер від ${fmt(MIN_PRICE * n)} ₴ за весь час`
+    : "Оберіть дати — покажемо вартість за весь час проживання";
+}
+bbar.from.addEventListener("change", () => {
+  stay.from = bbar.from.value;
+  bbar.to.min = stay.from ? isoPlus(stay.from, 1) : isoPlus(today, 1);
+  if (stay.from && (!bbar.to.value || bbar.to.value <= stay.from)) bbar.to.value = isoPlus(stay.from, 1);
+  stay.to = bbar.to.value; syncStay();
+});
+bbar.to.addEventListener("change", () => { stay.to = bbar.to.value; syncStay(); });
+bbar.guests.addEventListener("change", () => (stay.guests = bbar.guests.value));
+bbar.addEventListener("submit", (e) => {
+  e.preventDefault();
+  openBook("");
+});
+
+// Підсумок у формі: ночі × ціна (орієнтовно; остаточну ціну підтверджує адміністратор)
+function syncSum() {
+  const box = $("#bookSum");
+  const r = roomOf(what.value);
+  const n = ONE_DAY.includes(what.value) ? 0 : nightsOf(form.from.value, form.to.value);
+  const price = r ? r.price : what.value === "" ? MIN_PRICE : 0;
+  if (!(n > 0 && price)) { box.hidden = true; return; }
+  const vid = !r || r.from ? "від " : "";
+  box.hidden = false;
+  box.innerHTML = `<div><span>${n} ${nightsWord(n)} × ${vid}${fmt(price)} ₴</span><b>${vid}${fmt(price * n)} ₴</b></div>` +
+    `<small>Орієнтовна вартість проживання. Остаточну ціну підтвердить адміністратор.</small>`;
+}
+["change", "input"].forEach((ev) => { form.from.addEventListener(ev, syncSum); form.to.addEventListener(ev, syncSum); });
+what.addEventListener("change", syncSum);
+
+// Нижня панель на телефоні: з'являється після першого екрана, ховається біля контактів
+const mbar = $("#mbar"), hero = $(".hero"), contacts = $("#contacts");
+$(".mbar__p b").textContent = `від ${fmt(MIN_PRICE)} ₴`;
+function syncMbar() {
+  const show = scrollY > hero.offsetHeight * 0.6 && contacts.getBoundingClientRect().top > innerHeight - 40;
+  mbar.classList.toggle("is-on", show);
+  mbar.setAttribute("aria-hidden", String(!show));
+  $$("a,button", mbar).forEach((b) => (b.tabIndex = show ? 0 : -1));
+}
+addEventListener("scroll", syncMbar, { passive: true });
+addEventListener("resize", syncMbar);
+syncMbar();
 
 // ===== Меню ресторану =====
 const menuModal = $("#menuModal"), menuBody = $("#menuBody"), menuCats = $("#menuCats"), menuSearch = $("#menuSearch");

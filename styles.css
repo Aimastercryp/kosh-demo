@@ -373,3 +373,47 @@ dialog::backdrop{background:rgba(15,10,8,.75);backdrop-filter:blur(4px)}
 }
 
 .hp{position:absolute!important;left:-9999px;width:1px;height:1px;overflow:hidden}
+
+/* ===== Панель дат на головному екрані (як у Marriott / Hilton / Four Seasons) ===== */
+.bbar{display:grid;grid-template-columns:1fr 1fr .7fr auto;gap:0;align-items:stretch;max-width:760px;margin:2em 0 .8em;
+  background:#fff;color:var(--text);border-radius:20px;box-shadow:0 18px 50px rgba(0,0,0,.35);padding:6px}
+.bbar__f{display:flex;flex-direction:column;justify-content:center;gap:2px;padding:8px 16px;border-right:1px solid var(--line);min-width:0;cursor:pointer}
+.bbar__f span{font-size:.72rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.bbar__f input,.bbar__f select{border:0;background:none;font:600 1rem var(--sans);color:var(--text);padding:2px 0;width:100%;min-width:0;outline:none;-webkit-appearance:none;appearance:none}
+.bbar__f select{cursor:pointer}
+.bbar__f:focus-within{background:var(--cream);border-radius:14px}
+.bbar__g{border-right:0}
+.bbar__go{border-radius:15px;min-height:58px;padding:0 1.6em}
+.bbar__info{grid-column:1/-1;font-size:.85rem;color:var(--muted);padding:8px 16px 4px;border-top:1px solid var(--line);margin-top:6px}
+.hero__link{display:inline-block;color:#fff;opacity:.85;font-weight:600;text-decoration:none;margin-bottom:2em}
+.hero__link:hover{opacity:1}
+@media(max-width:720px){
+  .bbar{grid-template-columns:1fr 1fr;border-radius:18px;margin-top:1.4em}
+  .bbar__f{padding:8px 12px}
+  .bbar__f:nth-child(2){border-right:0}
+  .bbar__g{border-top:1px solid var(--line);border-right:1px solid var(--line)}
+  .bbar__go{border-radius:14px;margin:6px 0 0 6px;min-height:52px;padding:0 1em}
+  .hero__content{padding-bottom:36px}
+}
+
+/* Вартість за вибрані дати в картці номера */
+.room__stay{display:block;margin-top:4px;font:600 .82rem var(--sans);color:var(--gold-2);letter-spacing:0}
+
+/* Підсумок у формі */
+.book__sum{background:var(--cream);border-radius:14px;padding:12px 14px;margin:4px 0 12px}
+.book__sum div{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.book__sum b{font:700 1.35rem var(--serif);color:var(--text)}
+.book__sum small{display:block;color:var(--muted);font-size:.8rem;margin-top:4px}
+
+/* ===== Нижня панель на телефоні (як у Booking / Airbnb) ===== */
+.mbar{position:fixed;left:0;right:0;bottom:0;z-index:40;display:flex;align-items:center;gap:10px;
+  padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:rgba(251,248,243,.97);
+  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-top:1px solid var(--line);box-shadow:0 -8px 24px rgba(0,0,0,.08);
+  transform:translateY(110%);transition:transform .25s ease;visibility:hidden}
+.mbar.is-on{transform:none;visibility:visible}
+.mbar__p{flex:1;min-width:0;line-height:1.2}
+.mbar__p b{display:block;font:700 1.15rem var(--serif);color:var(--text)}
+.mbar__p span{font-size:.75rem;color:var(--muted)}
+.mbar__call{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;border:1.5px solid var(--line);color:var(--text);flex:none}
+@media(min-width:900px){.mbar{display:none}}
+@media(max-width:899px){.footer{padding-bottom:calc(84px + env(safe-area-inset-bottom))}}

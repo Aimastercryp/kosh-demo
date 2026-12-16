@@ -24,6 +24,7 @@
     menuSearch: () => { const s = $('#menuModal[open] #menuSearch'); if (!s) return; const q = ['борщ', 'вареники', 'шашлик', 'zzz', '', 'чай', 'Пиво', '«пан', 'віскі', 'сир']; s.value = q[Math.random() * q.length | 0]; s.dispatchEvent(new Event('input')); },
     menuScroll: () => { const m = $('#menuModal[open]'); if (m) m.scrollTop = Math.random() * m.scrollHeight; },
     bookFromMenu: () => { const b = $('#menuModal[open] [data-book]'); if (b) b.click(); },
+    bbarBook: () => { if ($('dialog[open]')) return; const b = $('#bbar'); const d = new Date(); d.setDate(d.getDate() + (Math.random() * 60 | 0)); b.from.value = d.toISOString().slice(0, 10); b.from.dispatchEvent(new Event('change')); if (Math.random() < .5) { d.setDate(d.getDate() + 1 + (Math.random() * 6 | 0)); b.to.value = d.toISOString().slice(0, 10); b.to.dispatchEvent(new Event('change')); } b.requestSubmit(); },
     bookWhat: () => { const s = $('#bookModal[open] #bookWhat'); if (!s) return; s.selectedIndex = Math.random() * s.options.length | 0; s.dispatchEvent(new Event('change')); },
   };
   const keys = Object.keys(acts);
@@ -43,8 +44,11 @@
       if (q && !$('#menuCats').hidden) viol.push(`${i} ${k} menu: chips visible while searching`);
     }
     if ($('#bookModal').open) {
+      { const sum = $('#bookSum'), f = $('#bookForm');
+        if (f.to.value && f.from.value && f.to.value <= f.from.value && !$('#toWrap').hidden) viol.push(`${i} ${k} book: checkout not after checkin`);
+        if (!sum.hidden) { const n = Math.round((new Date(f.to.value) - new Date(f.from.value)) / 864e5); const m = sum.innerText.match(/^(\d+) /); if (!m || +m[1] !== n) viol.push(`${i} ${k} book: nights in summary ${m && m[1]} != ${n}`); } }
       const one = ['Лазня', 'Стіл у ресторані / банкет'].includes($('#bookWhat').value);
-      if (one !== $('#toWrap').hidden || one === $('[name=to]').required || one === $('#timeWrap').hidden || ($('#bookWhat').value === 'Лазня') === $('#hoursRow').hidden) viol.push(`${i} ${k} book: date fields wrong for ${$('#bookWhat').value}`);
+      if (one !== $('#toWrap').hidden || one === $('#bookForm [name=to]').required || one === $('#timeWrap').hidden || ($('#bookWhat').value === 'Лазня') === $('#hoursRow').hidden) viol.push(`${i} ${k} book: date fields wrong for ${$('#bookWhat').value}`);
     }
     for (const d of $$('dialog[open]')) { const r = d.getBoundingClientRect(); if (r.top < -1 || r.bottom > innerHeight + 1 || r.height < 100) viol.push(`${i} ${k} ${d.id} out of view ${r.top | 0}/${r.bottom | 0}`); }
     if (!$$('.room').some((r) => r.offsetParent)) viol.push(`${i} no rooms visible`);
