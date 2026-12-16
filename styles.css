@@ -417,3 +417,14 @@ dialog::backdrop{background:rgba(15,10,8,.75);backdrop-filter:blur(4px)}
 .mbar__call{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;border:1.5px solid var(--line);color:var(--text);flex:none}
 @media(min-width:900px){.mbar{display:none}}
 @media(max-width:899px){.footer{padding-bottom:calc(84px + env(safe-area-inset-bottom))}}
+
+/* Читабельність першого екрана: фото темніше саме там, де текст, + тінь під літерами */
+.hero__shade{background:
+  linear-gradient(180deg,rgba(18,12,8,.62) 0%,rgba(18,12,8,.5) 30%,rgba(18,12,8,.72) 55%,rgba(18,12,8,.9) 100%),
+  linear-gradient(90deg,rgba(18,12,8,.55) 0%,rgba(18,12,8,.15) 70%,rgba(18,12,8,0) 100%)}
+.hero h1,.hero .eyebrow{text-shadow:0 2px 18px rgba(0,0,0,.55),0 1px 2px rgba(0,0,0,.6)}
+.hero h1 em{color:#f0c66e}
+.hero__lead{opacity:1;color:#fff;font-weight:500;text-shadow:0 1px 3px rgba(0,0,0,.75),0 2px 14px rgba(0,0,0,.5)}
+.hero__link,.hero__facts{text-shadow:0 1px 3px rgba(0,0,0,.7)}
+.bbar__f input{text-align:left}
+.bbar__f input::-webkit-date-and-time-value{text-align:left;margin:0}
