@@ -371,3 +371,5 @@ dialog::backdrop{background:rgba(15,10,8,.75);backdrop-filter:blur(4px)}
   .menu__foot{padding:10px 16px calc(10px + env(safe-area-inset-bottom))}
   .menu__foot p{display:none}
 }
+
+.hp{position:absolute!important;left:-9999px;width:1px;height:1px;overflow:hidden}

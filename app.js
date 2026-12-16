@@ -133,9 +133,24 @@ function openBook(item) {
   bookModal.showModal();
 }
 
-// Куди надходять заявки: адреса веб-застосунку Google Apps Script (див. tools/booking-bot.gs).
-// Скрипт пересилає заявку в Telegram і на пошту. Поки адреса порожня — відкривається лист.
-const BOOKING_ENDPOINT = "";
+// Куди надходять заявки. На Cloudflare (koshkodak.com і тестова адреса *.workers.dev) — /api/book:
+// заявка зберігається в базі (адмінка /api/baza) і йде в Telegram та на пошту (див. server/api/book.js).
+// На інших адресах (демо на GitHub) сервера немає — відкривається лист.
+const BOOKING_ENDPOINT = /(^|\.)koshkodak\.com$|\.workers\.dev$/.test(location.hostname)
+  || location.host === "localhost:8787" /* локальна перевірка: wrangler dev */ ? "/api/book" : "";
+// Звідки прийшов гість (мітка utm_source або сайт-джерело) — запам'ятовуємо на перший захід, додаємо до заявки
+const SRC = (() => {
+  try {
+    let s = sessionStorage.getItem("src");
+    if (s === null) {
+      const u = new URLSearchParams(location.search).get("utm_source");
+      let r = ""; try { r = new URL(document.referrer).hostname.replace(/^www\./, ""); } catch (e) {}
+      s = u || (r && r !== location.hostname.replace(/^www\./, "") ? r : "");
+      sessionStorage.setItem("src", s);
+    }
+    return s;
+  } catch (e) { return ""; }
+})();
 const ADMIN_EMAIL = "kodkosh@gmail.com";
 
 const bookText = (f) => {
@@ -167,14 +182,14 @@ form.addEventListener("submit", async (e) => {
   const btn = $("#bookSend"), err = $("#bookErr");
   btn.disabled = true; btn.textContent = "Надсилаємо…"; err.hidden = true;
   try {
-    // text/plain — без попереднього CORS-запиту, Apps Script приймає такий POST
-    const r = await fetch(BOOKING_ENDPOINT, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ ...f, text: bookText(f) }) });
+    const r = await fetch(BOOKING_ENDPOINT, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...f, src: SRC }) });
     const j = await r.json().catch(() => ({}));
     if (!r.ok || !j.ok) throw new Error(j.error || r.status);
     bookDone(f, true);
   } catch (x) {
     btn.disabled = false; btn.textContent = "Надіслати заявку";
     err.hidden = false;
+    if (x.message === "phone") { err.textContent = "Перевірте номер телефону: потрібно щонайменше 9 цифр."; return; }
     err.innerHTML = `Не вдалося надіслати. Зателефонуйте <a href="tel:+380675638866">+38 067 563 88 66</a> або <a href="#" id="bookMail">надішліть листом</a>.`;
     $("#bookMail").onclick = (ev) => { ev.preventDefault(); sendMail(f); };
   }

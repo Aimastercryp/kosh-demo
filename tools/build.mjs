@@ -112,7 +112,7 @@ wr("llms.txt", `# Кодацький Кош
 - Пошта: kodkosh@gmail.com
 - Адреса: смт Старі Кодаки, пров. Калиновий, 14-А, 52072
 `);
-wr("robots.txt", `User-agent: *\nAllow: /\nDisallow: /admin/\nDisallow: /tools/\nDisallow: /tests/\n\nSitemap: ${SITE}/sitemap.xml\n`);
+wr("robots.txt", `User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /indexnow-\nDisallow: /tools/\nDisallow: /tests/\n\nSitemap: ${SITE}/sitemap.xml\n`);
 const lastmod = new Date(fs.statSync(path.join(ROOT, "menu-data.js")).mtimeMs > fs.statSync(path.join(ROOT, "app.js")).mtimeMs
   ? fs.statSync(path.join(ROOT, "menu-data.js")).mtime : fs.statSync(path.join(ROOT, "app.js")).mtime).toISOString().slice(0, 10);
 wr("sitemap.xml", `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  <url><loc>${SITE}/</loc><lastmod>${lastmod}</lastmod></url>\n</urlset>\n`);
